@@ -35,7 +35,7 @@ python3 arb.py --export arb.csv
 ## What It Shows
 
 ### Default (`python3 arb.py`)
-Best value picks sorted by **Value%** — how much cheaper Sleeper prices a player vs their TEP-adjusted rank. A player ranked 50th in TEP value but 80th in Sleeper ADP is +60% underpriced.
+Best value picks sorted by **Value%** — the log ratio of a player's Sleeper ADP rank to their TEP-adjusted value rank: `100 × ln(ADP rank / TEP rank)`. Positive means Sleeper drafts them later than their TEP value ranks them (underpriced). The scale is symmetric: a player ranked 50th in TEP value but 80th in Sleeper ADP is +47%, and the reverse (80th in TEP value, 50th in ADP) is -47%.
 
 ### `--tep`
 TE-specific view showing the invisible TEP boost: non-TEP value, TEP value, the boost amount, and boost as a % of non-TEP value. Makes the structural mispricing obvious.

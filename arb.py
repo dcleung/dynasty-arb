@@ -23,6 +23,7 @@ Data source: dynasty-value players.json (KTC TEP, Sleeper ADP, FantasyCalc)
 import json
 import argparse
 import csv
+import math
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -97,6 +98,19 @@ def load_players(data_path=None):
 
 # ── Analysis ─────────────────────────────────────────────────────────────────
 
+def value_pct(adp_rank, tep_rank):
+    """Value% = 100 × ln(adp_rank / tep_rank): a symmetric log ratio of the two ranks.
+
+    Positive = drafted later than the TEP value rank (underpriced in Sleeper).
+    Swapping the two ranks flips the sign exactly (TEP 50 / ADP 80 is +47,
+    TEP 80 / ADP 50 is -47), so pure noise between the two lists averages to
+    zero instead of reading as a discount. Ranks are 1-based.
+    """
+    if adp_rank >= tep_rank:
+        return 100 * math.log(adp_rank / tep_rank)
+    return -100 * math.log(tep_rank / adp_rank)
+
+
 def build_arbitrage(players, num_teams=12):
     arb = []
     for p in players:
@@ -130,7 +144,7 @@ def build_arbitrage(players, num_teams=12):
 
     for p in arb:
         p["arb"]       = p["adp_rank"] - p["tep_rank"]
-        p["value_pct"]  = ((p["adp_rank"] - p["tep_rank"]) / p["tep_rank"]) * 100 if p["tep_rank"] else 0
+        p["value_pct"]  = value_pct(p["adp_rank"], p["tep_rank"])
         p["tep_pct"]    = (p["tep_boost"] / p["ksv"]) * 100 if p["ksv"] else 0
 
     return arb
@@ -150,7 +164,7 @@ def section(title, subtitle=""):
 def print_value_picks(data, limit=30, title=None, subtitle=None):
     section(
         title or "BEST VALUE PICKS",
-        subtitle or "Value% = how much cheaper Sleeper prices them vs TEP rank"
+        subtitle or "Value% = 100 × ln(ADP# / TEP#) · + = drafted later than TEP value rank (underpriced)"
     )
     # header
     h = (f"{'#':>3s}  {'Player':<26s} {'Pos':>3s} {'Tm':>3s} {'Age':>4s}"
@@ -279,6 +293,9 @@ examples:
   python3 arb.py --full           All sections
   python3 arb.py --pos TE         Position filter
   python3 arb.py --no-color       Plain text output
+
+Value% = 100 × ln(ADP rank / TEP rank). Positive = drafted later than the TEP
+value rank (underpriced); swapping the two ranks flips the sign.
         """)
     parser.add_argument("--data",     help="Path to players.json")
     parser.add_argument("--pos",      help="Filter: QB, RB, WR, TE")
